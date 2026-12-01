@@ -60,6 +60,7 @@ import { Footer } from '@/components/footer'
 import { Logo } from '@/components/logo'
 import { PageHeader } from '@/components/page-header'
 import { ThemeToggleButton } from '@/components/theme-toggle'
+import { UpdateBanner } from '@/features/platform/UpdateBanner'
 
 function RoleTemplateFormDialog({
   template,
@@ -305,6 +306,7 @@ export function PlatformRoleTemplatesPage() {
           </Button>
         </div>
       </header>
+      <UpdateBanner />
 
       <main className="flex-1 p-4 md:p-8">
         <div className="mx-auto w-full max-w-7xl">

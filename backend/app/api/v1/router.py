@@ -26,6 +26,7 @@ from app.api.v1.endpoints import (
     raw_data,
     role_templates,
     search,
+    system,
     term_commit,
     users,
 )
@@ -34,6 +35,7 @@ api_router = APIRouter()
 
 api_router.include_router(auth.router, prefix="/auth", tags=["auth"])
 api_router.include_router(platform_auth.router, prefix="/platform-auth", tags=["platform-auth"])
+api_router.include_router(system.router, prefix="/system", tags=["system"])
 api_router.include_router(institutions.router, prefix="/institutions", tags=["institutions"])
 api_router.include_router(
     role_templates.router, prefix="/role-templates", tags=["role-templates"]

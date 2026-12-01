@@ -5,9 +5,23 @@ startup rather than failing deep inside a request handler.
 """
 
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# The repo-root VERSION file is the single source of the product version:
+# the backend reads it here, the frontend reads it at build time
+# (frontend/vite.config.ts), and other installations compare their copy with
+# the one on GitHub (app/services/update_check.py). Bump it to release.
+_VERSION_FILE = Path(__file__).resolve().parents[3] / "VERSION"
+
+
+def _read_version() -> str:
+    try:
+        return _VERSION_FILE.read_text(encoding="utf-8").strip() or "0.0.0"
+    except OSError:
+        return "0.0.0"
 
 
 class Settings(BaseSettings):
@@ -22,11 +36,9 @@ class Settings(BaseSettings):
     environment: str = Field(default="development")
     debug: bool = Field(default=True)
     project_name: str = "OBEvolve"
-    # Product version — bump alongside frontend/package.json's "version" and
-    # frontend/src/lib/version.ts's APP_VERSION (no shared build step wires
-    # the three together automatically). Exposed via GET /health and the
-    # OpenAPI spec (see app/main.py).
-    app_version: str = "1.0.3"
+    # Product version, from the repo-root VERSION file (see _read_version).
+    # Exposed via GET /health and the OpenAPI spec (see app/main.py).
+    app_version: str = Field(default_factory=_read_version)
     api_v1_prefix: str = "/api/v1"
 
     # --- Database ---
@@ -58,6 +70,15 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = Field(default=30)
     refresh_token_expire_days: int = Field(default=7)
 
+    # --- Break-glass super admin (app/core/super_admin.py) ---
+    # Encrypted credentials file checked before the database on platform
+    # login, so the platform console stays reachable when Postgres is down.
+    # The key is a Fernet key; keep it in the environment, never beside the
+    # file. On Render, upload the file as a Secret File and point this at
+    # /etc/secrets/super_admin.enc.
+    super_admin_file: str = Field(default="secrets/super_admin.enc")
+    super_admin_key: str | None = Field(default=None)
+
     # --- Google Sign-In ---
     # OAuth 2.0 Client ID from https://console.cloud.google.com/apis/credentials
     # (type "Web application"). Required both here (to verify the ID token's
@@ -69,8 +90,34 @@ class Settings(BaseSettings):
     # keeps working for everyone regardless.
     google_client_id: str | None = Field(default=None)
 
+    # --- Update notifications (app/services/update_check.py) ---
+    # Every installation periodically reads the VERSION file on the main
+    # branch of the public GitHub repo and tells platform admins when it is
+    # behind. Only a plain GET of that file is sent; nothing about this
+    # installation is included. Set UPDATE_CHECK_ENABLED=false to turn off.
+    update_check_enabled: bool = Field(default=True)
+    update_check_repo: str = Field(default="NafeesMansoor/OBEvolve")
+    update_check_branch: str = Field(default="main")
+    update_check_interval_hours: float = Field(default=6.0)
+
     # --- CORS ---
     backend_cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
+
+    @field_validator("backend_cors_origins")
+    @classmethod
+    def _mirror_loopback_origins(cls, v: list[str]) -> list[str]:
+        """Browsers treat http://localhost:N and http://127.0.0.1:N as
+        different origins, and Vite prints the 127.0.0.1 form when bound to
+        it. Allow both spellings of any loopback origin so opening either URL
+        works. Non-loopback (production) origins are left untouched."""
+        out = list(v)
+        for origin in v:
+            for a, b in (("//localhost", "//127.0.0.1"), ("//127.0.0.1", "//localhost")):
+                if a + ":" in origin or origin.endswith(a):
+                    twin = origin.replace(a, b, 1)
+                    if twin not in out:
+                        out.append(twin)
+        return out
 
     # --- Frontend ---
     # Origin the SPA is served from — used only to build absolute links back

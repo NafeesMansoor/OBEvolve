@@ -116,6 +116,16 @@ npm run lint     # eslint .
 No frontend test runner is configured yet (no vitest/jest) — `tsc -b` + `eslint` are the only
 automated checks.
 
+### Releasing a version
+
+The repo-root `VERSION` file is the only place the version lives: the backend reads it
+(`Settings.app_version`) and the frontend reads it at build time (`vite.config.ts` →
+`src/lib/version.ts`). Keep `frontend/package.json`'s `"version"` in step by hand. To release, bump
+`VERSION` and push to `main`. Every installation checks that file on GitHub every 6 hours
+(`backend/app/services/update_check.py`), logs a warning when it's behind, and shows platform
+admins a banner (`frontend/src/features/platform/UpdateBanner.tsx`). Turn the check off for an
+installation with `UPDATE_CHECK_ENABLED=false`.
+
 ### Everything via Docker Compose
 
 `docker-compose.yml` exists but has no committed Dockerfiles for `backend`/`frontend` yet — don't

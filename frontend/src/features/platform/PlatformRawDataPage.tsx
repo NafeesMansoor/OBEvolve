@@ -51,6 +51,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
+import { UpdateBanner } from '@/features/platform/UpdateBanner'
 
 const PAGE_SIZE = 50
 
@@ -183,6 +184,7 @@ export function PlatformRawDataPage() {
           </Button>
         </div>
       </header>
+      <UpdateBanner />
 
       <main className="flex-1 p-4 md:p-8">
         <div className="mx-auto w-full max-w-7xl">

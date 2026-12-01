@@ -46,6 +46,9 @@ class TokenPayload(BaseModel):
     type: TokenType
     institution_slug: str | None = None
     is_platform_admin: bool = False
+    # Set for the file-backed super admin (app/core/super_admin.py) so token
+    # checks resolve the subject from the encrypted file, not the database.
+    is_super_admin: bool = False
     jti: str
     exp: datetime
     iat: datetime
@@ -90,12 +93,17 @@ def create_access_token(
     )
 
 
-def create_refresh_token(subject: str, institution_slug: str | None = None) -> str:
+def create_refresh_token(
+    subject: str,
+    institution_slug: str | None = None,
+    extra_claims: dict[str, Any] | None = None,
+) -> str:
     return _create_token(
         subject,
         TokenType.REFRESH,
         timedelta(days=settings.refresh_token_expire_days),
         institution_slug,
+        extra_claims,
     )
 
 

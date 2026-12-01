@@ -6,6 +6,7 @@ import { z } from 'zod'
 
 import { ApiError } from '@/lib/api-client'
 import { useAuth } from '@/features/auth/useAuth'
+import { usePlatformAuth } from '@/lib/platform-auth-context'
 import { GoogleSignInButton, isGoogleSignInEnabled } from '@/features/auth/GoogleSignInButton'
 import { Footer } from '@/components/footer'
 import { Logo } from '@/components/logo'
@@ -37,6 +38,7 @@ type LoginFormValues = z.infer<typeof loginSchema>
 
 export function LoginPage() {
   const { login, isAuthenticated } = useAuth()
+  const { login: platformLogin } = usePlatformAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [serverError, setServerError] = React.useState<string | null>(null)
@@ -60,6 +62,16 @@ export function LoginPage() {
       await login(values.email, values.password)
       navigate(from, { replace: true })
     } catch (err) {
+      // Not an institution user (or the database is down): the same
+      // credentials may belong to the platform super admin, whose login is
+      // checked against an encrypted file on the server, not the database.
+      try {
+        await platformLogin(values.email, values.password)
+        navigate('/platform', { replace: true })
+        return
+      } catch {
+        // Fall through and show the institution login error.
+      }
       setServerError(
         err instanceof ApiError ? err.detail : 'Unable to sign in. Please try again.',
       )

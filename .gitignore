@@ -53,3 +53,7 @@ tools/architectra/
 # Architectra's generated architecture-model artifact for this repo — same
 # deal as .codecortex/ above: regenerable, not source.
 .architectra/
+
+# Break-glass super admin credentials file (backend/app/core/super_admin.py).
+# Encrypted, but still never version-controlled.
+backend/secrets/

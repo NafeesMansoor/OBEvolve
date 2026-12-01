@@ -8,3 +8,6 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv
 }
+
+/** Product version from the repo-root VERSION file (see vite.config.ts). */
+declare const __APP_VERSION__: string

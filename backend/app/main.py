@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -10,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1.router import api_router
 from app.core.config import settings
 from app.middleware.tenancy import TenancyMiddleware
+from app.services import update_check
 
 logging.basicConfig(
     level=logging.INFO if not settings.debug else logging.DEBUG,
@@ -17,8 +20,19 @@ logging.basicConfig(
 )
 
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    # Background check for a newer version on GitHub (see
+    # app/services/update_check.py); runs in a daemon thread, so a slow or
+    # offline network never delays startup.
+    update_check.start_background_checks()
+    yield
+    update_check.stop_background_checks()
+
+
 def create_app() -> FastAPI:
     app = FastAPI(
+        lifespan=lifespan,
         title=settings.project_name,
         version=settings.app_version,
         debug=settings.debug,
@@ -56,8 +70,8 @@ def create_app() -> FastAPI:
 
     @app.get("/health", tags=["infra"])
     def health() -> dict[str, str]:
-        return {"status": "ok", "version": settings.app_version}       
-            
+        return {"status": "ok", "version": settings.app_version}
+
     return app
 
 

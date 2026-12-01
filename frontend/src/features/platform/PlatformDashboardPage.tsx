@@ -72,6 +72,7 @@ import { Footer } from '@/components/footer'
 import { Logo } from '@/components/logo'
 import { ThemeToggleButton } from '@/components/theme-toggle'
 import { PageHeader } from '@/components/page-header'
+import { UpdateBanner } from '@/features/platform/UpdateBanner'
 
 const INSTITUTION_STATUSES: InstitutionStatus[] = ['trial', 'active', 'suspended', 'archived']
 
@@ -516,6 +517,7 @@ export function PlatformDashboardPage() {
           </Button>
         </div>
       </header>
+      <UpdateBanner />
 
       <main className="flex-1 p-4 md:p-8">
         <div className="mx-auto w-full max-w-7xl">

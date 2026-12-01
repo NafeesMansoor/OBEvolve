@@ -1,7 +1,6 @@
 /**
- * OBEvolve's product version — shown in the footer (src/components/footer.tsx).
- * Bump this AND package.json's "version" field together; there's no build
- * step wiring them to each other automatically. Backend counterpart:
- * backend/app/core/config.py's Settings.app_version.
+ * OBEvolve's product version, shown in the footer (src/components/footer.tsx)
+ * and the About page. Comes from the repo-root VERSION file at build time
+ * (vite.config.ts), the same file the backend reads, so bump only that file.
  */
-export const APP_VERSION = '1.0.3'
+export const APP_VERSION: string = __APP_VERSION__
